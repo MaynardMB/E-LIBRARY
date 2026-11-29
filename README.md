@@ -41,13 +41,16 @@ The API tests use an in-memory PostgreSQL-compatible test database.
 
 ## Deploy to Render
 
-The root `render.yaml` defines one Node web service and one PostgreSQL database. In Render, choose **New → Blueprint**, connect this repository, and apply the Blueprint. It deploys the website and API together; do not create a Docker service.
+The root `render.yaml` defines one Node **Web Service** and one PostgreSQL database. In Render, choose **New → Blueprint**, connect this repository, and apply the Blueprint. Do not deploy this repository as a **Static Site**: static hosting can serve the HTML but cannot run the API needed for books, authors, registration, and login. Do not create a Docker service.
 
 After creating the resources:
 
 1. In the `elibrary` service's **Environment** settings, set `ADMIN_EMAIL` and a unique `ADMIN_PASSWORD` (at least 12 characters). The Blueprint generates `JWT_SECRET` and connects `DATABASE_URL` to the database.
 2. Redeploy or restart the web service so it can bootstrap the administrator.
-3. Open the service's `onrender.com` URL. Its root page forwards to `indexx.html`; the API health check is `/api/health`.
+3. Open the `onrender.com` URL shown for the Blueprint's `elibrary` **Web Service**. Its root page forwards to `indexx.html`, and the page and API share the same origin. Do not use a separate Static Site URL.
+4. Verify that `<web-service-url>/api/health` returns `{"status":"ok"}` and `<web-service-url>/api/books` returns a JSON catalog with book titles and authors before creating accounts.
+
+If the page loads but `/api/health` or `/api/books` returns a plain-text 404, the URL is serving a Static Site or another service rather than this Node Web Service. Deploy the Blueprint above and use the URL from its `elibrary` Web Service. A successful static-page deployment alone does not deploy the API.
 
 The Blueprint uses Render's free plans for an initial demo. Free web services can sleep. Free PostgreSQL databases expire 30 days after creation; Render makes expired databases inaccessible and deletes them after a 14-day grace period unless upgraded. Use a paid database plan for data that must persist.
 
