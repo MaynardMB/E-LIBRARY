@@ -706,11 +706,28 @@
       if (options.body && !(options.body instanceof FormData)) headers.set("Content-Type", "application/json");
       const response = await fetch(`/api${endpoint}`, { ...options, headers });
       if (response.status === 204) return null;
-      const payload = await response.json();
+      const responseText = await response.text();
+      let payload = null;
+      if (responseText) {
+        try {
+          payload = JSON.parse(responseText);
+        } catch {
+          if (response.ok) {
+            throw new Error(`The library API returned an unexpected response (${response.status}). Make sure the website is served by the E-Library service.`);
+          }
+        }
+      }
       if (!response.ok) {
         if (response.status === 401 && authToken) clearSession();
-        throw new Error(payload.error || `Request failed (${response.status}).`);
+        if (response.status === 404 && !payload) {
+          throw new Error("The library API returned a plain-text 404. Open the E-Library Node service URL; a static hosting URL cannot serve the /api endpoints.");
+        }
+        const detail = payload && payload.error ? payload.error : responseText.trim();
+        throw new Error(detail
+          ? `Request failed (${response.status}): ${detail}`
+          : `Request failed (${response.status}).`);
       }
+      if (!payload) throw new Error("The library API returned an empty response.");
       return payload;
     }
 
