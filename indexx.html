@@ -329,6 +329,39 @@
     .auth-switch { margin: 14px 0 0; color: var(--muted); text-align: center; font-size: 10px; }
     .auth-switch button { padding: 0; border: 0; background: none; color: var(--green); cursor: pointer; font-size: inherit; font-weight: 750; }
     .demo-note { margin: 16px 0 0; padding: 10px; border-radius: 9px; background: #f5f6f1; color: #6b756d; font-size: 9px; line-height: 1.5; }
+    .modal-content.wide { width: min(100%, 760px); max-height: min(88vh, 820px); overflow-y: auto; }
+    .modal-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .modal-form-grid .full-width { grid-column: 1 / -1; }
+    .auth-form textarea {
+      width: 100%;
+      min-height: 76px;
+      padding: 10px 11px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fcfdfb;
+      color: var(--ink);
+      font: inherit;
+      font-size: 12px;
+      resize: vertical;
+    }
+    .detail-content { display: grid; grid-template-columns: 150px 1fr; gap: 18px; margin-top: 20px; }
+    .detail-cover { width: 100%; max-height: 210px; border-radius: 12px; object-fit: cover; background: #eff3eb; }
+    .detail-copy h3 { margin: 8px 0 5px; font-size: 18px; letter-spacing: -.03em; }
+    .detail-copy p { margin: 7px 0; color: var(--muted); font-size: 12px; }
+    .admin-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 18px 0; }
+    .admin-stat { padding: 13px; border-radius: 11px; background: #f5f7f2; }
+    .admin-stat span { display: block; color: var(--muted); font-size: 10px; }
+    .admin-stat strong { font-size: 20px; }
+    .admin-books { display: grid; gap: 8px; max-height: 240px; overflow: auto; margin: 14px 0; }
+    .admin-book-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; }
+    .admin-book-row strong { display: block; font-size: 11px; }
+    .admin-book-row span { color: var(--muted); font-size: 9px; }
+    .admin-book-actions { display: flex; flex: 0 0 auto; gap: 6px; }
+    .admin-book-actions .button { min-height: 30px; padding: 0 9px; font-size: 9px; }
+    .section-message { grid-column: 1 / -1; padding: 22px; border-radius: 10px; background: #f5f7f2; color: var(--muted); text-align: center; font-size: 12px; }
+    .section-message.error { background: #fff3f0; color: #9c3d32; }
+    .hidden { display: none !important; }
+    [hidden] { display: none !important; }
     @media (max-width: 900px) {
       .hero { padding: 38px; }
       .book-grid, .plan-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -368,6 +401,11 @@
       .site-footer { align-items: flex-start; flex-direction: column; gap: 7px; }
       .ai-widget { right: 10px; bottom: 10px; width: min(320px, calc(100vw - 20px)); }
       .ai-messages { height: 145px; }
+      .modal-form-grid { grid-template-columns: 1fr; }
+      .modal-form-grid .full-width { grid-column: auto; }
+      .detail-content { grid-template-columns: 1fr; }
+      .detail-cover { width: min(100%, 180px); }
+      .admin-book-row { align-items: flex-start; flex-direction: column; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
@@ -388,6 +426,7 @@
     <div class="header-actions">
       <span class="session-pill"><span class="session-dot" id="session-dot"></span><span id="user-status">Guest access</span></span>
       <button class="button small" id="auth-button" type="button" onclick="openAuthModal('register')">Join / Sign in</button>
+      <button class="button secondary small" id="admin-button" type="button" onclick="openAdminPanel()" hidden>Admin</button>
       <button class="button ghost small" id="logout-button" type="button" onclick="logoutUser()" hidden>Log out</button>
     </div>
   </header>
@@ -397,7 +436,7 @@
       <div>
         <span class="eyebrow"><span class="eyebrow-mark"></span> Your campus reading room</span>
         <h1>Find your next <span>big idea.</span></h1>
-        <p class="hero-copy">Browse a growing library of technology, science, and history titles. Start exploring as a guest, or create a demo account to try the student experience.</p>
+        <p class="hero-copy">Browse a shared catalog of technology, science, and history titles. Explore as a guest or create an account that works across the web and Android apps.</p>
         <div class="hero-actions">
           <a class="button" href="#catalog">Explore the catalog <span aria-hidden="true">→</span></a>
           <a class="button secondary" href="#platform-plan">See the project plan</a>
@@ -407,9 +446,9 @@
         <div class="hero-aside-label">Your library snapshot</div>
         <div class="hero-aside-title">A good place to start exploring.</div>
         <div class="hero-metrics">
-          <div class="hero-metric"><strong id="hero-book-count">30</strong><span>curated titles</span></div>
+          <div class="hero-metric"><strong id="hero-book-count">…</strong><span>library titles</span></div>
           <div class="hero-metric"><strong>03</strong><span>categories</span></div>
-          <div class="hero-metric"><strong id="hero-download-count">05</strong><span>guest downloads</span></div>
+          <div class="hero-metric"><strong id="hero-download-count">05</strong><span>downloads left</span></div>
         </div>
       </aside>
     </section>
@@ -425,8 +464,8 @@
       </div>
       <div class="overview-grid">
         <article class="overview-card">
-          <div class="overview-top"><span class="overview-label">Books in this demo</span><span class="overview-icon" aria-hidden="true">▤</span></div>
-          <div class="overview-value" id="catalog-book-count">30</div><div class="overview-note">Curated titles across three subjects</div>
+          <div class="overview-top"><span class="overview-label">Books in the library</span><span class="overview-icon" aria-hidden="true">▤</span></div>
+          <div class="overview-value" id="catalog-book-count">…</div><div class="overview-note">Shared across web and Android</div>
         </article>
         <article class="overview-card">
           <div class="overview-top"><span class="overview-label">Access mode</span><span class="overview-icon" aria-hidden="true">◎</span></div>
@@ -434,11 +473,11 @@
         </article>
         <article class="overview-card">
           <div class="overview-top"><span class="overview-label">Downloads remaining</span><span class="overview-icon" aria-hidden="true">↓</span></div>
-          <div class="overview-value"><span id="download-count">5</span><span style="font-size:13px;font-weight:600"> / <span id="download-limit">5</span></span></div><div class="overview-note">Demo counter; no files are served</div>
+          <div class="overview-value"><span id="download-count">…</span><span style="font-size:13px;font-weight:600"> / <span id="download-limit">5</span></span></div><div class="overview-note">Download activity tracked by the server</div>
         </article>
         <article class="overview-card">
           <div class="overview-top"><span class="overview-label">Shared services</span><span class="overview-icon" aria-hidden="true">⌁</span></div>
-          <div class="overview-value" style="font-size:18px">Not connected</div><div class="overview-note">Backend and database are planned</div>
+          <div class="overview-value" id="service-status" style="font-size:18px">Connecting…</div><div class="overview-note" id="service-status-note">Checking the shared library service</div>
         </article>
       </div>
     </section>
@@ -448,7 +487,7 @@
         <div>
           <span class="section-kicker">Discover something new</span>
           <h2 id="catalog-title">Explore the catalog</h2>
-          <p>Search real book titles and authors or filter by subject. Cover photos are illustrative, not official book covers.</p>
+          <p>Search the shared database by title, author, or description and filter by subject. Cover photos are illustrative.</p>
         </div>
       </div>
       <div class="catalog-panel">
@@ -467,7 +506,7 @@
           </div>
           <span class="results-count" id="results-count" aria-live="polite"></span>
         </div>
-        <div class="book-grid" id="book-grid"></div>
+        <div class="book-grid" id="book-grid"><p class="section-message">Connecting to the library catalog…</p></div>
         <div class="load-more-wrap"><button class="button secondary small" id="load-more-button" type="button">Show more books</button></div>
       </div>
     </section>
@@ -477,33 +516,33 @@
         <div>
           <span class="section-kicker">Required project outputs</span>
           <h2 id="plan-title">What’s working and what’s next</h2>
-          <p>This page is an initial web demo. The status below is explicit so a browser prototype isn’t mistaken for a connected production system.</p>
+          <p>The web and Android clients use the same REST API, account system, and PostgreSQL book catalog.</p>
         </div>
       </div>
       <div class="plan-banner">
-        <div><strong>Prototype status: web interface available</strong><p>Registration and login here are in-memory demonstrations. No account or library data is sent to a server.</p></div>
-        <span class="status-tag">Web demo</span>
+        <div><strong>Shared library services</strong><p>Catalog, accounts, administrator actions, assistant recommendations, and download activity are served by the shared API.</p></div>
+        <span class="status-tag">API connected</span>
       </div>
       <div class="plan-grid">
         <article class="plan-card">
-          <div class="plan-card-top"><span class="plan-icon" aria-hidden="true">▣</span><span class="plan-status">Available</span></div>
-          <h3>Initial web application</h3><p>Responsive catalog, dashboard navigation, guest browsing, and demo account flow.</p>
+          <div class="plan-card-top"><span class="plan-icon" aria-hidden="true">▣</span><span class="plan-status">Connected</span></div>
+          <h3>Web application</h3><p>Shared authentication, live catalog search, details, download tracking, and administrator book management.</p>
         </article>
         <article class="plan-card">
-          <div class="plan-card-top"><span class="plan-icon" aria-hidden="true">▱</span><span class="plan-status pending">Not included</span></div>
-          <h3>Initial Android application</h3><p>No Android app module is present in the current repository. Add the Android client as a separate project deliverable.</p>
+          <div class="plan-card-top"><span class="plan-icon" aria-hidden="true">▱</span><span class="plan-status pending" id="android-status">In progress</span></div>
+          <h3>Android application</h3><p id="android-status-note">Android client uses the shared API for authentication and catalog access.</p>
         </article>
         <article class="plan-card">
-          <div class="plan-card-top"><span class="plan-icon" aria-hidden="true">⇄</span><span class="plan-status pending">Not connected</span></div>
-          <h3>Shared backend connection</h3><p>The web UI and an Android client do not yet share an API or server-side account system.</p>
+          <div class="plan-card-top"><span class="plan-icon" aria-hidden="true">⇄</span><span class="plan-status">Connected</span></div>
+          <h3>Shared backend</h3><p>Both clients connect to one REST API, PostgreSQL database, and account service.</p>
         </article>
         <article class="plan-card">
-          <div class="plan-card-top"><span class="plan-icon" aria-hidden="true">▤</span><span class="plan-status pending">Proposed</span></div>
-          <h3>Database structure</h3><p>Suggested starting tables are shown below; no database has been provisioned or connected.</p>
+          <div class="plan-card-top"><span class="plan-icon" aria-hidden="true">▤</span><span class="plan-status">Connected</span></div>
+          <h3>PostgreSQL database</h3><p>Users, books, download counters, and download events are stored in the shared database.</p>
         </article>
         <article class="plan-card">
-          <div class="plan-card-top"><span class="plan-icon" aria-hidden="true">✧</span><span class="plan-status pending">Prototype</span></div>
-          <h3>AI agent architecture</h3><p>The chat widget uses local keyword responses. A model service and backend integration are still planned.</p>
+          <div class="plan-card-top"><span class="plan-icon" aria-hidden="true">✧</span><span class="plan-status">Catalog connected</span></div>
+          <h3>Library assistant</h3><p>Server-side recommendations search the live book database. This initial assistant is catalog-aware, not an external LLM.</p>
         </article>
         <article class="plan-card">
           <div class="plan-card-top"><span class="plan-icon" aria-hidden="true">⌘</span><span class="plan-status">Published</span></div>
@@ -512,33 +551,33 @@
       </div>
       <div class="schema-card">
         <h3>Proposed database starting point</h3>
-        <p>A shared backend could expose these records to both clients. This is a design sketch, not a live database.</p>
+        <p>These tables are created by the server and shared by web and Android clients.</p>
         <div class="schema-list">
-          <div class="schema-item"><strong>users</strong><span>id · email · password_hash · role · created_at</span></div>
-          <div class="schema-item"><strong>books</strong><span>id · title · author · category · cover_url · file_url</span></div>
-          <div class="schema-item"><strong>downloads</strong><span>id · user_id · book_id · downloaded_at</span></div>
+          <div class="schema-item"><strong>users</strong><span>id · username · email · password_hash · role · created_at</span></div>
+          <div class="schema-item"><strong>books</strong><span>id · title · author · category · description · cover_url</span></div>
+          <div class="schema-item"><strong>downloads</strong><span>download_counters · user/guest · book_id · downloaded_at</span></div>
         </div>
-        <div class="architecture-flow" aria-label="Planned AI architecture">
+        <div class="architecture-flow" aria-label="Shared system architecture">
           <span class="architecture-node">Web / Android clients</span><span class="architecture-arrow" aria-hidden="true">→</span>
-          <span class="architecture-node">Shared API + authentication</span><span class="architecture-arrow" aria-hidden="true">→</span>
-          <span class="architecture-node">Database + AI service</span>
+          <span class="architecture-node">REST API + JWT authentication</span><span class="architecture-arrow" aria-hidden="true">→</span>
+          <span class="architecture-node">PostgreSQL catalog + assistant</span>
         </div>
       </div>
     </section>
 
     <footer class="site-footer">
-      <span>E-Library · Student project interface demo</span>
+      <span>E-Library · Shared web and Android library system</span>
       <a href="https://github.com/MaynardMB/E-LIBRARY" target="_blank" rel="noopener noreferrer">View source on GitHub ↗</a>
     </footer>
   </main>
 
   <aside class="ai-widget" id="ai-widget" aria-label="Library assistant">
     <div class="ai-header">
-      <div class="ai-heading"><span class="ai-avatar" aria-hidden="true">✧</span><span>Library assistant<span class="ai-subtitle">Local demo · no AI service connected</span></span></div>
+      <div class="ai-heading"><span class="ai-avatar" aria-hidden="true">✧</span><span>Library assistant<span class="ai-subtitle">Recommendations from the live catalog</span></span></div>
       <button class="ai-toggle" id="ai-toggle" type="button" aria-label="Minimize assistant" aria-expanded="true">−</button>
     </div>
     <div class="ai-messages" id="ai-messages" aria-live="polite">
-      <div class="chat-message">Hi! Ask me about finding a book, subjects, or your demo download limit.</div>
+      <div class="chat-message">Hi! Ask me to find a title, author, or books in a subject. I’ll search the shared library catalog.</div>
     </div>
     <form class="ai-input-box" id="ai-form">
       <input type="text" id="ai-input" aria-label="Message the library assistant" placeholder="Ask about the library…" autocomplete="off">
@@ -549,26 +588,84 @@
   <div class="modal" id="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
     <div class="modal-content">
       <div class="modal-heading">
-        <div><h2 id="auth-title">Create your demo account</h2><p id="auth-subtitle">Join the library to try the student experience.</p></div>
+        <div><h2 id="auth-title">Create your library account</h2><p id="auth-subtitle">Your account is shared with the Android app.</p></div>
         <button class="modal-close" id="modal-close" type="button" aria-label="Close dialog">×</button>
       </div>
       <form class="auth-form" id="auth-form">
-        <label for="auth-username">Username
+        <label id="auth-username-label" for="auth-username">Username
           <input type="text" id="auth-username" name="username" placeholder="e.g. Alex" autocomplete="username" minlength="2" maxlength="32" required>
         </label>
+        <label for="auth-email">Email
+          <input type="email" id="auth-email" name="email" placeholder="you@example.com" autocomplete="email" maxlength="254" required>
+        </label>
         <label for="auth-password">Password
-          <input type="password" id="auth-password" name="password" placeholder="At least 6 characters" autocomplete="current-password" minlength="6" required>
+          <input type="password" id="auth-password" name="password" placeholder="At least 8 characters" autocomplete="new-password" minlength="8" maxlength="128" required>
         </label>
         <p class="auth-notice" id="auth-notice" role="status"></p>
         <button class="button" id="auth-submit" type="submit">Create demo account</button>
       </form>
       <p class="auth-switch"><span id="auth-switch-copy">Already registered?</span> <button id="auth-switch-button" type="button">Sign in</button></p>
-      <p class="demo-note">Demo only: accounts exist in memory in this tab, are cleared when you reload, and are not sent to a server. Use a throwaway password; do not enter a real one.</p>
+      <p class="demo-note">Passwords are sent securely to the library API and stored as one-way hashes. Never reuse a password from another site.</p>
+    </div>
+  </div>
+
+  <div class="modal" id="detail-modal" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+    <div class="modal-content">
+      <div class="modal-heading">
+        <div><span class="section-kicker" id="detail-category"></span><h2 id="detail-title"></h2></div>
+        <button class="modal-close" type="button" data-close-modal="detail-modal" aria-label="Close book details">×</button>
+      </div>
+      <div class="detail-content">
+        <img class="detail-cover" id="detail-cover" alt="">
+        <div class="detail-copy">
+          <p id="detail-author"></p>
+          <p id="detail-description"></p>
+          <button class="button" id="detail-download" type="button">Record download</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="admin-modal" role="dialog" aria-modal="true" aria-labelledby="admin-title">
+    <div class="modal-content wide">
+      <div class="modal-heading">
+        <div><h2 id="admin-title">Library administration</h2><p>Manage catalog records and view shared-system activity.</p></div>
+        <button class="modal-close" type="button" data-close-modal="admin-modal" aria-label="Close administrator dashboard">×</button>
+      </div>
+      <div class="admin-stats">
+        <div class="admin-stat"><span>Books</span><strong id="admin-book-total">—</strong></div>
+        <div class="admin-stat"><span>Accounts</span><strong id="admin-user-total">—</strong></div>
+        <div class="admin-stat"><span>Download events</span><strong id="admin-download-total">—</strong></div>
+      </div>
+      <h3 style="margin:10px 0;font-size:13px">Add or edit a book</h3>
+      <form class="auth-form" id="admin-book-form">
+        <input type="hidden" id="admin-book-id">
+        <div class="modal-form-grid">
+          <label for="admin-title-input">Title<input id="admin-title-input" maxlength="240" required></label>
+          <label for="admin-author-input">Author<input id="admin-author-input" maxlength="240" required></label>
+          <label for="admin-category-input">Category
+            <select id="admin-category-input" required>
+              <option value="Technology">Technology</option>
+              <option value="Science">Science</option>
+              <option value="History">History</option>
+            </select>
+          </label>
+          <label for="admin-cover-input">Cover image URL (optional)<input id="admin-cover-input" type="url" placeholder="https://…"></label>
+          <label class="full-width" for="admin-description-input">Description<textarea id="admin-description-input" maxlength="5000"></textarea></label>
+        </div>
+        <p class="auth-notice" id="admin-notice" role="status"></p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="button" id="admin-save-button" type="submit">Add book</button>
+          <button class="button secondary" id="admin-cancel-button" type="button">Clear form</button>
+        </div>
+      </form>
+      <h3 style="margin:20px 0 8px;font-size:13px">Catalog management</h3>
+      <div class="admin-books" id="admin-books"></div>
     </div>
   </div>
 
   <script>
-    const bookPhotos = [
+    const coverFallbacks = [
       "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=500",
       "https://images.unsplash.com/photo-1512820790803-83ca734da794?w=500",
       "https://images.unsplash.com/photo-1495640388908-05fa85288e61?w=500",
@@ -577,50 +674,24 @@
       "https://images.unsplash.com/photo-1506880018603-83d5b814b5a6?w=500",
       "https://images.unsplash.com/photo-1516979187457-637abb4f9353?w=500"
     ];
-    const catalogEntries = [
-      { title: "The Pragmatic Programmer", author: "Andrew Hunt & David Thomas", category: "Technology" },
-      { title: "Clean Code", author: "Robert C. Martin", category: "Technology" },
-      { title: "Code: The Hidden Language of Computer Hardware and Software", author: "Charles Petzold", category: "Technology" },
-      { title: "Designing Data-Intensive Applications", author: "Martin Kleppmann", category: "Technology" },
-      { title: "The Mythical Man-Month", author: "Frederick P. Brooks Jr.", category: "Technology" },
-      { title: "Introduction to Algorithms", author: "Thomas H. Cormen, Charles E. Leiserson, Ronald L. Rivest & Clifford Stein", category: "Technology" },
-      { title: "Computer Networking: A Top-Down Approach", author: "James F. Kurose & Keith W. Ross", category: "Technology" },
-      { title: "The Soul of a New Machine", author: "Tracy Kidder", category: "Technology" },
-      { title: "The Innovators", author: "Walter Isaacson", category: "Technology" },
-      { title: "Hackers: Heroes of the Computer Revolution", author: "Steven Levy", category: "Technology" },
-      { title: "Cosmos", author: "Carl Sagan", category: "Science" },
-      { title: "A Brief History of Time", author: "Stephen Hawking", category: "Science" },
-      { title: "The Selfish Gene", author: "Richard Dawkins", category: "Science" },
-      { title: "The Gene: An Intimate History", author: "Siddhartha Mukherjee", category: "Science" },
-      { title: "Silent Spring", author: "Rachel Carson", category: "Science" },
-      { title: "The Immortal Life of Henrietta Lacks", author: "Rebecca Skloot", category: "Science" },
-      { title: "The Sixth Extinction", author: "Elizabeth Kolbert", category: "Science" },
-      { title: "The Body: A Guide for Occupants", author: "Bill Bryson", category: "Science" },
-      { title: "The Hidden Life of Trees", author: "Peter Wohlleben", category: "Science" },
-      { title: "The Demon-Haunted World", author: "Carl Sagan", category: "Science" },
-      { title: "Sapiens: A Brief History of Humankind", author: "Yuval Noah Harari", category: "History" },
-      { title: "Guns, Germs, and Steel", author: "Jared Diamond", category: "History" },
-      { title: "The Silk Roads", author: "Peter Frankopan", category: "History" },
-      { title: "A People's History of the United States", author: "Howard Zinn", category: "History" },
-      { title: "The Wright Brothers", author: "David McCullough", category: "History" },
-      { title: "The Diary of a Young Girl", author: "Anne Frank", category: "History" },
-      { title: "The Rise and Fall of the Third Reich", author: "William L. Shirer", category: "History" },
-      { title: "Team of Rivals", author: "Doris Kearns Goodwin", category: "History" },
-      { title: "The Warmth of Other Suns", author: "Isabel Wilkerson", category: "History" },
-      { title: "The Making of the Atomic Bomb", author: "Richard Rhodes", category: "History" }
-    ];
-    const books = catalogEntries.map((entry, index) => ({
-      id: index + 1,
-      ...entry,
-      image: bookPhotos[index % bookPhotos.length]
-    }));
-
     const pageSize = 12;
-    const demoAccounts = new Map();
+    const authTokenKey = "elibrary-auth-token";
     let currentUser = null;
-    let downloadsLeft = 5;
+    let authToken = localStorage.getItem(authTokenKey);
+    let downloadsLeft = 0;
+    let downloadLimit = 5;
+    let totalBooks = 0;
+    let filteredBooksTotal = 0;
+    let guestId = sessionStorage.getItem("elibrary-guest-id");
+    if (!guestId) {
+      guestId = crypto.randomUUID();
+      sessionStorage.setItem("elibrary-guest-id", guestId);
+    }
+    let books = [];
     let visibleBooks = pageSize;
+    let catalogRequestId = 0;
     let authMode = "register";
+    let currentDetailBook = null;
 
     const bookGrid = document.getElementById("book-grid");
     const searchInput = document.getElementById("search-input");
@@ -629,25 +700,53 @@
     const authForm = document.getElementById("auth-form");
     const authNotice = document.getElementById("auth-notice");
 
-    function getFilteredBooks() {
-      const searchText = searchInput.value.trim().toLowerCase();
-      const selectedCategory = categoryFilter.value;
-      return books.filter(book => {
-        const matchesSearch = book.title.toLowerCase().includes(searchText) ||
-          book.author.toLowerCase().includes(searchText);
-        const matchesCategory = selectedCategory === "All" || book.category === selectedCategory;
-        return matchesSearch && matchesCategory;
-      });
+    async function apiRequest(endpoint, options = {}) {
+      const headers = new Headers(options.headers || {});
+      if (authToken) headers.set("Authorization", `Bearer ${authToken}`);
+      if (options.body && !(options.body instanceof FormData)) headers.set("Content-Type", "application/json");
+      const response = await fetch(`/api${endpoint}`, { ...options, headers });
+      if (response.status === 204) return null;
+      const payload = await response.json();
+      if (!response.ok) {
+        if (response.status === 401 && authToken) clearSession();
+        throw new Error(payload.error || `Request failed (${response.status}).`);
+      }
+      return payload;
+    }
+
+    function setServiceStatus(ready, message) {
+      const status = document.getElementById("service-status");
+      status.textContent = ready ? "Connected" : "Unavailable";
+      document.getElementById("service-status-note").textContent = message;
+    }
+
+    async function loadBooks() {
+      const requestId = ++catalogRequestId;
+      const params = new URLSearchParams({ limit: "100", offset: "0" });
+      if (searchInput.value.trim()) params.set("q", searchInput.value.trim());
+      if (categoryFilter.value !== "All") params.set("category", categoryFilter.value);
+      const response = await apiRequest(`/books?${params}`);
+      if (requestId !== catalogRequestId) return;
+      books = response.items;
+      filteredBooksTotal = response.total;
+      if (!searchInput.value.trim() && categoryFilter.value === "All") {
+        totalBooks = response.total;
+      }
+      visibleBooks = Math.min(Math.max(visibleBooks, pageSize), Math.max(books.length, pageSize));
+      renderBooks();
+    }
+
+    function coverUrl(book) {
+      return book.coverUrl || coverFallbacks[(book.id - 1) % coverFallbacks.length];
     }
 
     function renderBooks() {
-      const filteredBooks = getFilteredBooks();
-      const booksToShow = filteredBooks.slice(0, visibleBooks);
+      const booksToShow = books.slice(0, visibleBooks);
       bookGrid.replaceChildren();
 
-      if (filteredBooks.length === 0) {
+      if (books.length === 0) {
         const emptyState = document.createElement("p");
-        emptyState.className = "empty-state";
+        emptyState.className = "section-message";
         emptyState.textContent = "No books match that search. Try another title or subject.";
         bookGrid.appendChild(emptyState);
       } else {
@@ -657,9 +756,10 @@
 
           const cover = document.createElement("img");
           cover.className = "book-cover";
-          cover.src = book.image;
-          cover.alt = `Cover image for ${book.title}`;
+          cover.src = coverUrl(book);
+          cover.alt = `Illustrative cover image for ${book.title}`;
           cover.loading = "lazy";
+          cover.onerror = () => { cover.src = coverFallbacks[0]; };
 
           const info = document.createElement("div");
           info.className = "book-info";
@@ -672,56 +772,81 @@
           const author = document.createElement("p");
           author.className = "book-author";
           author.textContent = `By ${book.author}`;
+          const actions = document.createElement("div");
+          actions.style.cssText = "display:flex;gap:7px;margin-top:auto";
+          const detailButton = document.createElement("button");
+          detailButton.className = "button secondary";
+          detailButton.type = "button";
+          detailButton.textContent = "Details";
+          detailButton.addEventListener("click", () => openBookDetails(book.id));
           const downloadButton = document.createElement("button");
           downloadButton.className = "button";
           downloadButton.type = "button";
-          downloadButton.textContent = "Try demo download";
-          downloadButton.addEventListener("click", () => downloadBook(book.title));
-
-          info.append(category, title, author, downloadButton);
+          downloadButton.textContent = "Track download";
+          downloadButton.addEventListener("click", () => downloadBook(book.id));
+          actions.append(detailButton, downloadButton);
+          info.append(category, title, author, actions);
           card.append(cover, info);
           bookGrid.appendChild(card);
         });
       }
 
       document.getElementById("results-count").textContent =
-        `Showing ${booksToShow.length} of ${filteredBooks.length} books`;
+        `Showing ${booksToShow.length} of ${filteredBooksTotal} books`;
+      document.getElementById("catalog-book-count").textContent = totalBooks;
+      document.getElementById("hero-book-count").textContent = totalBooks;
       const loadMoreButton = document.getElementById("load-more-button");
-      loadMoreButton.hidden = booksToShow.length >= filteredBooks.length;
+      loadMoreButton.hidden = booksToShow.length >= books.length;
     }
 
-    function filterBooks() {
+    async function filterBooks() {
       visibleBooks = pageSize;
-      renderBooks();
+      try {
+        await loadBooks();
+      } catch (error) {
+        showCatalogError(error.message);
+      }
+    }
+
+    function showCatalogError(message) {
+      bookGrid.replaceChildren();
+      const error = document.createElement("p");
+      error.className = "section-message error";
+      error.textContent = message;
+      bookGrid.appendChild(error);
+      document.getElementById("results-count").textContent = "";
+      document.getElementById("load-more-button").hidden = true;
     }
 
     function updateSession() {
       const signedIn = currentUser !== null;
-      document.getElementById("user-status").textContent = signedIn ? currentUser : "Guest access";
-      document.getElementById("access-mode").textContent = signedIn ? "Student" : "Guest";
+      document.getElementById("user-status").textContent = signedIn ? currentUser.username : "Guest access";
+      document.getElementById("access-mode").textContent = signedIn
+        ? (currentUser.role === "admin" ? "Administrator" : "Student")
+        : "Guest";
       document.getElementById("session-dot").classList.toggle("is-user", signedIn);
       document.getElementById("auth-button").hidden = signedIn;
       document.getElementById("logout-button").hidden = !signedIn;
+      document.getElementById("admin-button").hidden = !signedIn || currentUser.role !== "admin";
       document.getElementById("download-count").textContent = downloadsLeft;
-      document.getElementById("download-limit").textContent = signedIn ? "10" : "5";
+      document.getElementById("download-limit").textContent = downloadLimit;
       document.getElementById("hero-download-count").textContent = String(downloadsLeft).padStart(2, "0");
     }
 
-    function downloadBook(title) {
-      if (downloadsLeft <= 0) {
-        window.alert("Demo download limit reached. Sign in to try the 10-download student allowance.");
-        return;
-      }
-      downloadsLeft -= 1;
+    async function refreshDownloads() {
+      const params = new URLSearchParams({ guestId });
+      const usage = await apiRequest(`/downloads?${params}`);
+      downloadsLeft = usage.remaining;
+      downloadLimit = usage.limit;
       updateSession();
-      window.alert(`Demo only: "${title}" is not an actual downloadable file.\nRemaining demo downloads: ${downloadsLeft}`);
     }
 
     function openAuthModal(mode) {
       setAuthMode(mode);
       authModal.classList.add("is-open");
-      document.getElementById("auth-username").focus();
+      document.getElementById(authMode === "register" ? "auth-username" : "auth-email").focus();
     }
+    window.openAuthModal = openAuthModal;
 
     function closeAuthModal() {
       authModal.classList.remove("is-open");
@@ -732,47 +857,109 @@
     function setAuthMode(mode) {
       authMode = mode;
       const isRegister = mode === "register";
-      document.getElementById("auth-title").textContent = isRegister ? "Create your demo account" : "Welcome back";
+      document.getElementById("auth-title").textContent = isRegister ? "Create your library account" : "Welcome back";
       document.getElementById("auth-subtitle").textContent = isRegister
-        ? "Join the library to try the student experience."
-        : "Sign in to your demo account in this tab.";
-      document.getElementById("auth-submit").textContent = isRegister ? "Create demo account" : "Sign in";
+        ? "Your account is shared with the Android app."
+        : "Sign in with your shared library account.";
+      document.getElementById("auth-submit").textContent = isRegister ? "Create account" : "Sign in";
       document.getElementById("auth-switch-copy").textContent = isRegister ? "Already registered?" : "New to the library?";
       document.getElementById("auth-switch-button").textContent = isRegister ? "Sign in" : "Create account";
+      document.getElementById("auth-username-label").classList.toggle("hidden", !isRegister);
+      document.getElementById("auth-username").required = isRegister;
       document.getElementById("auth-password").autocomplete = isRegister ? "new-password" : "current-password";
       authNotice.textContent = "";
     }
 
-    function submitAuth(event) {
+    async function submitAuth(event) {
       event.preventDefault();
-      const username = document.getElementById("auth-username").value.trim();
+      const submit = document.getElementById("auth-submit");
+      submit.disabled = true;
+      authNotice.textContent = "";
       const password = document.getElementById("auth-password").value;
-      const accountKey = username.toLowerCase();
-
-      if (authMode === "register") {
-        if (demoAccounts.has(accountKey)) {
-          authNotice.textContent = "That username already has a demo account in this tab.";
-          return;
-        }
-        demoAccounts.set(accountKey, { username, password });
-      } else {
-        const account = demoAccounts.get(accountKey);
-        if (!account || account.password !== password) {
-          authNotice.textContent = "Demo account not found or password doesn't match. Register first in this tab.";
-          return;
-        }
+      const email = document.getElementById("auth-email").value.trim();
+      const body = { email, password };
+      if (authMode === "register") body.username = document.getElementById("auth-username").value.trim();
+      try {
+        const result = await apiRequest(`/auth/${authMode}`, {
+          method: "POST",
+          body: JSON.stringify(body)
+        });
+        authToken = result.token;
+        localStorage.setItem(authTokenKey, authToken);
+        currentUser = result.user;
+        await refreshDownloads();
+        updateSession();
+        closeAuthModal();
+      } catch (error) {
+        authNotice.textContent = error.message;
+      } finally {
+        submit.disabled = false;
       }
-
-      currentUser = username;
-      downloadsLeft = 10;
-      updateSession();
-      closeAuthModal();
     }
 
-    function logoutUser() {
+    function clearSession() {
+      authToken = null;
       currentUser = null;
-      downloadsLeft = 5;
+      localStorage.removeItem(authTokenKey);
+      downloadsLeft = GUEST_DOWNLOADS;
+      downloadLimit = GUEST_DOWNLOADS;
       updateSession();
+    }
+
+    const GUEST_DOWNLOADS = 5;
+
+    async function logoutUser() {
+      clearSession();
+      try {
+        await refreshDownloads();
+      } catch (error) {
+        showServiceError(error.message);
+      }
+    }
+    window.logoutUser = logoutUser;
+
+    async function downloadBook(bookId) {
+      try {
+        const result = await apiRequest("/downloads", {
+          method: "POST",
+          body: JSON.stringify({ bookId, guestId })
+        });
+        downloadsLeft = result.remaining;
+        downloadLimit = result.limit;
+        updateSession();
+        window.alert(`${result.message}\nRemaining: ${downloadsLeft}`);
+      } catch (error) {
+        window.alert(error.message);
+        if (error.message === "Download limit reached.") downloadsLeft = 0;
+        updateSession();
+      }
+    }
+
+    async function openBookDetails(bookId) {
+      try {
+        const book = await apiRequest(`/books/${bookId}`);
+        currentDetailBook = book;
+        document.getElementById("detail-category").textContent = book.category;
+        document.getElementById("detail-title").textContent = book.title;
+        document.getElementById("detail-author").textContent = `By ${book.author}`;
+        document.getElementById("detail-description").textContent = book.description || "No description is available yet.";
+        const cover = document.getElementById("detail-cover");
+        cover.src = coverUrl(book);
+        cover.alt = `Illustrative cover image for ${book.title}`;
+        document.getElementById("detail-modal").classList.add("is-open");
+      } catch (error) {
+        window.alert(error.message);
+      }
+    }
+
+    async function restoreSession() {
+      if (!authToken) return;
+      try {
+        currentUser = await apiRequest("/auth/me");
+      } catch (error) {
+        clearSession();
+        if (!error.message.includes("token")) throw error;
+      }
     }
 
     function addChatMessage(text, isUser) {
@@ -784,7 +971,7 @@
       messages.scrollTop = messages.scrollHeight;
     }
 
-    function sendAiMessage(event) {
+    async function sendAiMessage(event) {
       event.preventDefault();
       const input = document.getElementById("ai-input");
       const text = input.value.trim();
@@ -792,40 +979,182 @@
 
       addChatMessage(text, true);
       input.value = "";
-      const query = text.toLowerCase();
-      let reply = "I can help you find books by title, author, or subject. Try searching the catalog above.";
-
-      if (query.includes("recommend") || query.includes("best")) {
-        const technologyBook = books.find(book => book.category === "Technology");
-        const scienceBook = books.find(book => book.category === "Science");
-        reply = `Try "${technologyBook.title}" by ${technologyBook.author} for technology, or "${scienceBook.title}" by ${scienceBook.author} for science.`;
-      } else if (query.includes("tech") || query.includes("technology")) {
-        reply = "Choose Technology in the catalog filter to browse titles like The Pragmatic Programmer by Andrew Hunt & David Thomas.";
-      } else if (query.includes("limit") || query.includes("download")) {
-        reply = `You have ${downloadsLeft} demo download(s) left. The buttons don't serve actual book files yet.`;
-      } else if (query.includes("backend") || query.includes("database") || query.includes("android")) {
-        reply = "The project plan section shows what's proposed. A shared backend, live database, and Android app aren't connected or included yet.";
+      const send = document.querySelector("#ai-form button[type='submit']");
+      send.disabled = true;
+      try {
+        const result = await apiRequest("/assistant", {
+          method: "POST",
+          body: JSON.stringify({ message: text })
+        });
+        addChatMessage(result.reply, false);
+      } catch (error) {
+        addChatMessage(`I couldn't reach the library assistant: ${error.message}`, false);
+      } finally {
+        send.disabled = false;
       }
+    }
 
-      window.setTimeout(() => addChatMessage(reply, false), 250);
+    function showServiceError(message) {
+      setServiceStatus(false, message);
+      showCatalogError(`Library service unavailable: ${message}`);
+    }
+
+    function clearAdminForm() {
+      document.getElementById("admin-book-form").reset();
+      document.getElementById("admin-book-id").value = "";
+      document.getElementById("admin-save-button").textContent = "Add book";
+      document.getElementById("admin-notice").textContent = "";
+    }
+
+    async function loadAdminPanel() {
+      const [dashboard, bookResponse] = await Promise.all([
+        apiRequest("/admin/dashboard"),
+        apiRequest("/books?limit=100&offset=0")
+      ]);
+      document.getElementById("admin-book-total").textContent = dashboard.books;
+      totalBooks = dashboard.books;
+      document.getElementById("catalog-book-count").textContent = totalBooks;
+      document.getElementById("hero-book-count").textContent = totalBooks;
+      document.getElementById("admin-user-total").textContent = dashboard.users;
+      document.getElementById("admin-download-total").textContent = dashboard.downloads;
+      const list = document.getElementById("admin-books");
+      list.replaceChildren();
+      bookResponse.items.forEach(book => {
+        const row = document.createElement("div");
+        row.className = "admin-book-row";
+        const info = document.createElement("div");
+        const title = document.createElement("strong");
+        title.textContent = book.title;
+        const meta = document.createElement("span");
+        meta.textContent = `${book.author} · ${book.category}`;
+        info.append(title, meta);
+        const actions = document.createElement("div");
+        actions.className = "admin-book-actions";
+        const edit = document.createElement("button");
+        edit.className = "button secondary";
+        edit.type = "button";
+        edit.textContent = "Edit";
+        edit.addEventListener("click", () => {
+          document.getElementById("admin-book-id").value = book.id;
+          document.getElementById("admin-title-input").value = book.title;
+          document.getElementById("admin-author-input").value = book.author;
+          document.getElementById("admin-category-input").value = book.category;
+          document.getElementById("admin-cover-input").value = book.coverUrl || "";
+          document.getElementById("admin-description-input").value = book.description || "";
+          document.getElementById("admin-save-button").textContent = "Save changes";
+          document.getElementById("admin-title-input").focus();
+        });
+        const remove = document.createElement("button");
+        remove.className = "button ghost";
+        remove.type = "button";
+        remove.textContent = "Delete";
+        remove.addEventListener("click", async () => {
+          if (!window.confirm(`Remove "${book.title}" from the catalog?`)) return;
+          try {
+            await apiRequest(`/admin/books/${book.id}`, { method: "DELETE" });
+            await Promise.all([loadAdminPanel(), loadBooks()]);
+          } catch (error) {
+            document.getElementById("admin-notice").textContent = error.message;
+          }
+        });
+        actions.append(edit, remove);
+        row.append(info, actions);
+        list.appendChild(row);
+      });
+      if (!bookResponse.items.length) {
+        const empty = document.createElement("p");
+        empty.className = "section-message";
+        empty.textContent = "No books are in the catalog.";
+        list.appendChild(empty);
+      }
+    }
+
+    async function openAdminPanel() {
+      document.getElementById("admin-modal").classList.add("is-open");
+      clearAdminForm();
+      try {
+        await loadAdminPanel();
+      } catch (error) {
+        document.getElementById("admin-notice").textContent = error.message;
+      }
+    }
+    window.openAdminPanel = openAdminPanel;
+
+    async function saveAdminBook(event) {
+      event.preventDefault();
+      const bookId = document.getElementById("admin-book-id").value;
+      const notice = document.getElementById("admin-notice");
+      const payload = {
+        title: document.getElementById("admin-title-input").value.trim(),
+        author: document.getElementById("admin-author-input").value.trim(),
+        category: document.getElementById("admin-category-input").value,
+        coverUrl: document.getElementById("admin-cover-input").value.trim(),
+        description: document.getElementById("admin-description-input").value.trim()
+      };
+      notice.textContent = "";
+      try {
+        await apiRequest(bookId ? `/admin/books/${bookId}` : "/admin/books", {
+          method: bookId ? "PUT" : "POST",
+          body: JSON.stringify(payload)
+        });
+        clearAdminForm();
+        await Promise.all([loadAdminPanel(), loadBooks()]);
+      } catch (error) {
+        notice.textContent = error.message;
+      }
+    }
+
+    async function initializeApp() {
+      updateSession();
+      try {
+        await apiRequest("/health");
+        setServiceStatus(true, "Connected to the shared REST API and database");
+        await restoreSession();
+        updateSession();
+        await refreshDownloads();
+        await loadBooks();
+      } catch (error) {
+        showServiceError(error.message);
+      }
     }
 
     searchInput.addEventListener("input", filterBooks);
     categoryFilter.addEventListener("change", filterBooks);
-    document.getElementById("load-more-button").addEventListener("click", () => {
+    document.getElementById("load-more-button").addEventListener("click", async () => {
       visibleBooks += pageSize;
+      if (visibleBooks > books.length && books.length < filteredBooksTotal) {
+        try {
+          const params = new URLSearchParams({ limit: "100", offset: String(books.length) });
+          if (searchInput.value.trim()) params.set("q", searchInput.value.trim());
+          if (categoryFilter.value !== "All") params.set("category", categoryFilter.value);
+          const response = await apiRequest(`/books?${params}`);
+          books = books.concat(response.items);
+        } catch (error) {
+          showCatalogError(error.message);
+          return;
+        }
+      }
       renderBooks();
     });
     authForm.addEventListener("submit", submitAuth);
+    document.getElementById("admin-book-form").addEventListener("submit", saveAdminBook);
+    document.getElementById("admin-cancel-button").addEventListener("click", clearAdminForm);
     document.getElementById("auth-switch-button").addEventListener("click", () => {
       setAuthMode(authMode === "register" ? "login" : "register");
     });
     document.getElementById("modal-close").addEventListener("click", closeAuthModal);
-    authModal.addEventListener("click", event => {
-      if (event.target === authModal) closeAuthModal();
+    document.querySelectorAll("[data-close-modal]").forEach(button => {
+      button.addEventListener("click", () => {
+        document.getElementById(button.dataset.closeModal).classList.remove("is-open");
+      });
     });
     document.addEventListener("keydown", event => {
-      if (event.key === "Escape" && authModal.classList.contains("is-open")) closeAuthModal();
+      if (event.key === "Escape") {
+        document.querySelectorAll(".modal.is-open").forEach(modal => modal.classList.remove("is-open"));
+      }
+    });
+    document.getElementById("detail-download").addEventListener("click", () => {
+      if (currentDetailBook) downloadBook(currentDetailBook.id);
     });
     document.getElementById("ai-form").addEventListener("submit", sendAiMessage);
     document.getElementById("ai-toggle").addEventListener("click", event => {
@@ -836,10 +1165,13 @@
       event.currentTarget.setAttribute("aria-label", collapsed ? "Expand assistant" : "Minimize assistant");
     });
 
-    document.getElementById("hero-book-count").textContent = books.length;
-    document.getElementById("catalog-book-count").textContent = books.length;
-    updateSession();
-    renderBooks();
+    document.getElementById("admin-modal").addEventListener("click", event => {
+      if (event.target === event.currentTarget) event.currentTarget.classList.remove("is-open");
+    });
+    document.getElementById("detail-modal").addEventListener("click", event => {
+      if (event.target === event.currentTarget) event.currentTarget.classList.remove("is-open");
+    });
+    initializeApp();
   </script>
 </body>
 </html>
