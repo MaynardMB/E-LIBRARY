@@ -304,6 +304,27 @@
     .ai-input-box input { min-width: 0; flex: 1; padding: 0 10px; border: 1px solid var(--line); border-radius: 9px; font-size: 10px; }
     .ai-input-box .button { min-height: 36px; padding: 0 12px; border-radius: 9px; font-size: 10px; }
     .ai-widget.is-collapsed .ai-messages, .ai-widget.is-collapsed .ai-input-box { display: none; }
+    .welcome-gate {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: rgba(246, 247, 242, .98);
+    }
+    .welcome-card {
+      width: min(100%, 440px);
+      padding: 30px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+    .welcome-card h1 { margin: 8px 0; font-size: 25px; letter-spacing: -.04em; }
+    .welcome-card p { margin: 0; color: var(--muted); font-size: 13px; }
+    .welcome-actions { display: grid; gap: 10px; margin-top: 22px; }
+    .welcome-actions .button { width: 100%; }
     .modal {
       position: fixed;
       inset: 0;
@@ -413,7 +434,7 @@
   </style>
 </head>
 <body>
-  <header class="site-header">
+  <header class="site-header" inert>
     <a class="brand" href="#overview" aria-label="E-Library home">
       <span class="brand-mark" aria-hidden="true">E</span>
       <span class="brand-name">E-Library<span class="brand-caption">A little more knowledge, every day</span></span>
@@ -421,7 +442,6 @@
     <nav class="main-nav" aria-label="Main navigation">
       <a href="#overview">Overview</a>
       <a href="#catalog">Book catalog</a>
-      <a href="#platform-plan">Project plan</a>
     </nav>
     <div class="header-actions">
       <span class="session-pill"><span class="session-dot" id="session-dot"></span><span id="user-status">Guest access</span></span>
@@ -431,7 +451,7 @@
     </div>
   </header>
 
-  <main class="page-shell">
+  <main class="page-shell" inert>
     <section class="hero" id="overview">
       <div>
         <span class="eyebrow"><span class="eyebrow-mark"></span> Your campus reading room</span>
@@ -439,7 +459,6 @@
         <p class="hero-copy">Browse a shared catalog of technology, science, and history titles. Explore as a guest or create an account that works across the web and Android apps.</p>
         <div class="hero-actions">
           <a class="button" href="#catalog">Explore the catalog <span aria-hidden="true">→</span></a>
-          <a class="button secondary" href="#platform-plan">See the project plan</a>
         </div>
       </div>
       <aside class="hero-aside" aria-label="Library snapshot">
@@ -511,67 +530,13 @@
       </div>
     </section>
 
-    <section class="section plan-section" id="platform-plan" aria-labelledby="plan-title">
-      <div class="section-heading">
-        <div>
-          <span class="section-kicker">Required project outputs</span>
-          <h2 id="plan-title">What’s working and what’s next</h2>
-          <p>The web and Android clients use the same REST API, account system, and PostgreSQL book catalog.</p>
-        </div>
-      </div>
-      <div class="plan-banner">
-        <div><strong>Shared library services</strong><p>Catalog, accounts, administrator actions, assistant recommendations, and download activity are served by the shared API.</p></div>
-        <span class="status-tag">API connected</span>
-      </div>
-      <div class="plan-grid">
-        <article class="plan-card">
-          <div class="plan-card-top"><span class="plan-icon" aria-hidden="true">▣</span><span class="plan-status">Connected</span></div>
-          <h3>Web application</h3><p>Shared authentication, live catalog search, details, download tracking, and administrator book management.</p>
-        </article>
-        <article class="plan-card">
-          <div class="plan-card-top"><span class="plan-icon" aria-hidden="true">▱</span><span class="plan-status pending" id="android-status">In progress</span></div>
-          <h3>Android application</h3><p id="android-status-note">Android client uses the shared API for authentication and catalog access.</p>
-        </article>
-        <article class="plan-card">
-          <div class="plan-card-top"><span class="plan-icon" aria-hidden="true">⇄</span><span class="plan-status">Connected</span></div>
-          <h3>Shared backend</h3><p>Both clients connect to one REST API, PostgreSQL database, and account service.</p>
-        </article>
-        <article class="plan-card">
-          <div class="plan-card-top"><span class="plan-icon" aria-hidden="true">▤</span><span class="plan-status">Connected</span></div>
-          <h3>PostgreSQL database</h3><p>Users, books, download counters, and download events are stored in the shared database.</p>
-        </article>
-        <article class="plan-card">
-          <div class="plan-card-top"><span class="plan-icon" aria-hidden="true">✧</span><span class="plan-status">Catalog connected</span></div>
-          <h3>Library assistant</h3><p>Server-side recommendations search the live book database. This initial assistant is catalog-aware, not an external LLM.</p>
-        </article>
-        <article class="plan-card">
-          <div class="plan-card-top"><span class="plan-icon" aria-hidden="true">⌘</span><span class="plan-status">Published</span></div>
-          <h3>GitHub source code</h3><p>Project source is maintained in the linked repository.</p>
-        </article>
-      </div>
-      <div class="schema-card">
-        <h3>Proposed database starting point</h3>
-        <p>These tables are created by the server and shared by web and Android clients.</p>
-        <div class="schema-list">
-          <div class="schema-item"><strong>users</strong><span>id · username · email · password_hash · role · created_at</span></div>
-          <div class="schema-item"><strong>books</strong><span>id · title · author · category · description · cover_url</span></div>
-          <div class="schema-item"><strong>downloads</strong><span>download_counters · user/guest · book_id · downloaded_at</span></div>
-        </div>
-        <div class="architecture-flow" aria-label="Shared system architecture">
-          <span class="architecture-node">Web / Android clients</span><span class="architecture-arrow" aria-hidden="true">→</span>
-          <span class="architecture-node">REST API + JWT authentication</span><span class="architecture-arrow" aria-hidden="true">→</span>
-          <span class="architecture-node">PostgreSQL catalog + assistant</span>
-        </div>
-      </div>
-    </section>
-
     <footer class="site-footer">
       <span>E-Library · Shared web and Android library system</span>
       <a href="https://github.com/MaynardMB/E-LIBRARY" target="_blank" rel="noopener noreferrer">View source on GitHub ↗</a>
     </footer>
   </main>
 
-  <aside class="ai-widget" id="ai-widget" aria-label="Library assistant">
+  <aside class="ai-widget" id="ai-widget" aria-label="Library assistant" inert>
     <div class="ai-header">
       <div class="ai-heading"><span class="ai-avatar" aria-hidden="true">✧</span><span>Library assistant<span class="ai-subtitle">Recommendations from the live catalog</span></span></div>
       <button class="ai-toggle" id="ai-toggle" type="button" aria-label="Minimize assistant" aria-expanded="true">−</button>
@@ -584,6 +549,19 @@
       <button class="button" type="submit">Send</button>
     </form>
   </aside>
+
+  <div class="welcome-gate" id="welcome-gate" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+    <div class="welcome-card">
+      <span class="section-kicker">Welcome to E-Library</span>
+      <h1 id="welcome-title">How would you like to continue?</h1>
+      <p>Sign in or create an account, or browse the book catalog as a guest.</p>
+      <div class="welcome-actions">
+        <button class="button" id="welcome-signin" type="button">Sign in</button>
+        <button class="button secondary" id="welcome-signup" type="button">Create an account</button>
+        <button class="button ghost" id="welcome-guest" type="button">Continue as guest</button>
+      </div>
+    </div>
+  </div>
 
   <div class="modal" id="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
     <div class="modal-content">
@@ -678,6 +656,7 @@
     const authTokenKey = "elibrary-auth-token";
     let currentUser = null;
     let authToken = localStorage.getItem(authTokenKey);
+    let libraryActivated = false;
     let downloadsLeft = 0;
     let downloadLimit = 5;
     let totalBooks = 0;
@@ -700,6 +679,12 @@
     const authModal = document.getElementById("auth-modal");
     const authForm = document.getElementById("auth-form");
     const authNotice = document.getElementById("auth-notice");
+    const welcomeGate = document.getElementById("welcome-gate");
+    const gatedElements = [
+      document.querySelector(".site-header"),
+      document.querySelector(".page-shell"),
+      document.getElementById("ai-widget")
+    ];
 
     async function apiRequest(endpoint, options = {}) {
       const headers = new Headers(options.headers || {});
@@ -869,6 +854,7 @@
 
     function openAuthModal(mode) {
       setAuthMode(mode);
+      welcomeGate.setAttribute("aria-hidden", "true");
       authModal.classList.add("is-open");
       document.getElementById(authMode === "register" ? "auth-username" : "auth-email").focus();
     }
@@ -876,6 +862,7 @@
 
     function closeAuthModal() {
       authModal.classList.remove("is-open");
+      welcomeGate.setAttribute("aria-hidden", String(libraryActivated));
       authNotice.textContent = "";
       authForm.reset();
     }
@@ -913,8 +900,8 @@
         authToken = result.token;
         localStorage.setItem(authTokenKey, authToken);
         currentUser = result.user;
-        await refreshDownloads();
         updateSession();
+        await activateLibrary();
         closeAuthModal();
       } catch (error) {
         authNotice.textContent = error.message;
@@ -936,13 +923,28 @@
 
     async function logoutUser() {
       clearSession();
+      setLibraryAccess(false);
+    }
+    window.logoutUser = logoutUser;
+
+    function setLibraryAccess(granted) {
+      libraryActivated = granted;
+      welcomeGate.hidden = granted;
+      welcomeGate.setAttribute("aria-hidden", String(granted));
+      gatedElements.forEach(element => { element.inert = !granted; });
+      if (!granted) document.getElementById("welcome-signin").focus();
+    }
+
+    async function activateLibrary() {
+      if (libraryActivated) return;
+      setLibraryAccess(true);
       try {
         await refreshDownloads();
+        await loadBooks();
       } catch (error) {
         showServiceError(error.message);
       }
     }
-    window.logoutUser = logoutUser;
 
     async function downloadBook(bookId) {
       try {
@@ -1159,13 +1161,13 @@
 
     async function initializeApp() {
       updateSession();
+      document.getElementById("welcome-signin").focus();
       try {
         await apiRequest("/health");
         setServiceStatus(true, "Connected to the shared REST API and database");
         await restoreSession();
         updateSession();
-        await refreshDownloads();
-        await loadBooks();
+        if (currentUser) await activateLibrary();
       } catch (error) {
         showServiceError(error.message);
       }
@@ -1195,6 +1197,9 @@
     document.getElementById("auth-switch-button").addEventListener("click", () => {
       setAuthMode(authMode === "register" ? "login" : "register");
     });
+    document.getElementById("welcome-signin").addEventListener("click", () => openAuthModal("login"));
+    document.getElementById("welcome-signup").addEventListener("click", () => openAuthModal("register"));
+    document.getElementById("welcome-guest").addEventListener("click", activateLibrary);
     document.getElementById("modal-close").addEventListener("click", closeAuthModal);
     document.querySelectorAll("[data-close-modal]").forEach(button => {
       button.addEventListener("click", () => {
@@ -1203,7 +1208,10 @@
     });
     document.addEventListener("keydown", event => {
       if (event.key === "Escape") {
-        document.querySelectorAll(".modal.is-open").forEach(modal => modal.classList.remove("is-open"));
+        document.querySelectorAll(".modal.is-open").forEach(modal => {
+          if (modal.id === "auth-modal") closeAuthModal();
+          else modal.classList.remove("is-open");
+        });
       }
     });
     document.getElementById("detail-download").addEventListener("click", () => {

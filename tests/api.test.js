@@ -55,6 +55,17 @@ test("catalog is shared, searchable, and provides book details", async () => {
   assert.match(details.body.description, /software developers/);
 });
 
+test("web landing page gates book browsing behind sign-in or guest choice", async () => {
+  const page = await request(app).get("/indexx.html");
+  assert.equal(page.status, 200);
+  assert.match(page.text, /id="welcome-gate"/);
+  assert.match(page.text, /id="welcome-signin"/);
+  assert.match(page.text, /id="welcome-signup"/);
+  assert.match(page.text, /id="welcome-guest"/);
+  assert.match(page.text, /<main class="page-shell" inert>/);
+  assert.doesNotMatch(page.text, /What’s working and what’s next|Proposed database starting point/);
+});
+
 test("registration, login, and authenticated account lookup work", async () => {
   const me = await request(app)
     .get("/api/auth/me")
