@@ -39,9 +39,17 @@ npm test
 
 The API tests use an in-memory PostgreSQL-compatible test database.
 
-## Deploy to Render
+## Deploy to Render with Supabase
 
-The root `render.yaml` defines one Node **Web Service** and one PostgreSQL database. In Render, choose **New → Blueprint**, connect this repository, and apply the Blueprint. Do not deploy this repository as a **Static Site**: static hosting can serve the HTML but cannot run the API needed for books, authors, registration, and login. Do not create a Docker service.
+The root `render.yaml` defines one Node **Web Service** that uses a Supabase PostgreSQL database. Create a Supabase project, then use its direct or pooled Postgres connection string.
+
+The Supabase connection URL has this shape:
+
+```text
+postgresql://postgres:YOUR_DATABASE_PASSWORD@db.YOUR_PROJECT_REF.supabase.co:5432/postgres
+```
+
+In the Render Blueprint environment, set `DATABASE_URL` to that value. Keep `JWT_SECRET`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` private. The Node service creates the tables and seeds 200 starter books automatically when it starts.
 
 After creating the resources:
 
