@@ -692,6 +692,7 @@
     let catalogRequestId = 0;
     let authMode = "register";
     let currentDetailBook = null;
+    let pendingAssistantBookId = null;
 
     const bookGrid = document.getElementById("book-grid");
     const searchInput = document.getElementById("search-input");
@@ -799,9 +800,17 @@
           const downloadButton = document.createElement("button");
           downloadButton.className = "button";
           downloadButton.type = "button";
-          downloadButton.textContent = "Track download";
+          downloadButton.textContent = "Download";
           downloadButton.addEventListener("click", () => downloadBook(book.id));
           actions.append(detailButton, downloadButton);
+          if (authToken) {
+            const saveButton = document.createElement("button");
+            saveButton.className = "button secondary";
+            saveButton.type = "button";
+            saveButton.textContent = "Save";
+            saveButton.addEventListener("click", () => saveToLibrary(book.id));
+            actions.append(saveButton);
+          }
           info.append(category, title, author, actions);
           card.append(cover, info);
           bookGrid.appendChild(card);
@@ -945,10 +954,35 @@
         downloadLimit = result.limit;
         updateSession();
         window.alert(`${result.message}\nRemaining: ${downloadsLeft}`);
+        if (result.downloadUrl) window.open(result.downloadUrl, "_blank");
       } catch (error) {
         window.alert(error.message);
         if (error.message === "Download limit reached.") downloadsLeft = 0;
         updateSession();
+      }
+    }
+
+    async function saveToLibrary(bookId) {
+      if (!authToken) {
+        window.alert("Sign in to save books to My Library.");
+        openAuthModal("login");
+        return;
+      }
+      try {
+        await apiRequest(`/library/${bookId}`, { method: "POST" });
+        window.alert("Book saved to My Library.");
+        await refreshLibrary();
+      } catch (error) {
+        window.alert(error.message);
+      }
+    }
+
+    async function refreshLibrary() {
+      if (!authToken) return;
+      try {
+        await apiRequest("/library");
+      } catch (error) {
+        if (!error.message.includes("Sign in")) showServiceError(error.message);
       }
     }
 
@@ -1001,9 +1035,11 @@
       try {
         const result = await apiRequest("/assistant", {
           method: "POST",
-          body: JSON.stringify({ message: text })
+          body: JSON.stringify({ message: text, confirmBookId: pendingAssistantBookId || undefined })
         });
         addChatMessage(result.reply, false);
+        pendingAssistantBookId = result.confirmBookId || null;
+        if (result.savedBookId) pendingAssistantBookId = null;
       } catch (error) {
         addChatMessage(`I couldn't reach the library assistant: ${error.message}`, false);
       } finally {

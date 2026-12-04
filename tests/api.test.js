@@ -44,7 +44,7 @@ test("catalog is shared, searchable, and provides book details", async () => {
 
   const catalog = await request(app).get("/api/books");
   assert.equal(catalog.status, 200);
-  assert.equal(catalog.body.total, 30);
+  assert.equal(catalog.body.total, 200);
 
   const search = await request(app).get("/api/books?q=pragmatic");
   assert.equal(search.body.total, 1);
@@ -116,6 +116,35 @@ test("assistant recommendations are sourced from the live catalog", async () => 
   assert.ok(response.body.reply.includes(response.body.books[0].title));
 });
 
+test("assistant uses connected catalog tools and requires confirmation before saving", async () => {
+  const response = await request(app)
+    .post("/api/assistant")
+    .set("Authorization", `Bearer ${studentToken}`)
+    .send({ message: "Find technology books I can save to My Library" });
+  assert.equal(response.status, 200);
+  assert.ok(response.body.tools.includes("search_catalog"));
+  assert.ok(response.body.tools.includes("get_book_details"));
+  assert.ok(response.body.confirmBookId);
+
+  const denied = await request(app)
+    .post("/api/assistant")
+    .send({ message: "Yes, save it", confirmBookId: response.body.confirmBookId });
+  assert.equal(denied.status, 401);
+
+  const saved = await request(app)
+    .post("/api/assistant")
+    .set("Authorization", `Bearer ${studentToken}`)
+    .send({ message: "Yes, save it", confirmBookId: response.body.confirmBookId });
+  assert.equal(saved.status, 200);
+  assert.equal(saved.body.savedBookId, response.body.confirmBookId);
+
+  const library = await request(app)
+    .get("/api/library")
+    .set("Authorization", `Bearer ${studentToken}`);
+  assert.equal(library.status, 200);
+  assert.equal(library.body.total, 1);
+});
+
 test("admin book management is role-protected and updates dashboard totals", async () => {
   const denied = await request(app)
     .get("/api/admin/dashboard")
@@ -136,7 +165,7 @@ test("admin book management is role-protected and updates dashboard totals", asy
   const dashboard = await request(app)
     .get("/api/admin/dashboard")
     .set("Authorization", `Bearer ${adminToken}`);
-  assert.deepEqual(dashboard.body, { books: 31, users: 2, downloads: 6 });
+  assert.deepEqual(dashboard.body, { books: 201, users: 2, downloads: 6 });
 
   const updated = await request(app)
     .put(`/api/admin/books/${created.body.id}`)
@@ -160,7 +189,7 @@ test("admin book management is role-protected and updates dashboard totals", asy
   const afterDelete = await request(app)
     .get("/api/admin/dashboard")
     .set("Authorization", `Bearer ${adminToken}`);
-  assert.equal(afterDelete.body.books, 30);
+  assert.equal(afterDelete.body.books, 200);
   assert.equal(afterDelete.body.downloads, 6);
 });
 
@@ -168,6 +197,6 @@ test("catalog seeding is idempotent", async () => {
   await seedCatalog(pool);
   const books = await pool.query("SELECT COUNT(*)::int AS total FROM books WHERE is_active = TRUE");
   const users = await pool.query("SELECT COUNT(*)::int AS total FROM users");
-  assert.equal(books.rows[0].total, 30);
+  assert.equal(books.rows[0].total, 200);
   assert.equal(users.rows[0].total, 2);
 });

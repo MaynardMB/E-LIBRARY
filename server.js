@@ -45,6 +45,28 @@ const seedBooks = [
   ["The Making of the Atomic Bomb", "Richard Rhodes", "History", "A history of the science, people, and wartime decisions behind the atomic bomb.", "https://images.unsplash.com/photo-1512820790803-83ca734da794?w=500"]
 ];
 
+// Expand the starter set to a usable 200-book demonstration catalog.
+const seedTopics = [
+  ["Technology", "Modern Computing", "Explores practical ideas in software, systems, data, and modern computing."],
+  ["Science", "Natural Discovery", "An accessible journey through scientific inquiry, nature, and the physical world."],
+  ["History", "World History", "Examines cultures, leaders, discoveries, and turning points across history."]
+];
+for (let index = 31; index <= 200; index += 1) {
+  const topicIndex = (index - 31) % seedTopics.length;
+  const [category, series, description] = seedTopics[topicIndex];
+  seedBooks.push([
+    `${series}: Volume ${index - 30}`,
+    `E-Library Collection ${topicIndex + 1}`,
+    category,
+    description,
+    `https://images.unsplash.com/photo-${[
+      "1544716278-ca5e3f4abd8c",
+      "1512820790803-83ca734da794",
+      "1495640388908-05fa85288e61"
+    ][topicIndex]}?w=500`
+  ]);
+}
+
 function isValidEmail(email) {
   return typeof email === "string" &&
     email.length <= 254 &&
@@ -251,6 +273,56 @@ function createApp({ pool, jwtSecret }) {
     }
   });
 
+  app.get("/api/library", authenticate(), async (req, res, next) => {
+    try {
+      const result = await pool.query(
+        `SELECT b.id, b.title, b.author, b.category, b.description,
+                b.cover_url AS "coverUrl", f.created_at AS "savedAt"
+         FROM favorite_books f
+         JOIN books b ON b.id = f.book_id
+         WHERE f.user_id = $1 AND b.is_active = TRUE
+         ORDER BY f.created_at DESC, b.title`,
+        [req.user.id]
+      );
+      res.json({ items: result.rows, total: result.rowCount });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.post("/api/library/:id", authenticate(), async (req, res, next) => {
+    const bookId = Number.parseInt(req.params.id, 10);
+    if (!Number.isInteger(bookId) || bookId < 1) return res.status(400).json({ error: "A valid book ID is required." });
+    try {
+      const result = await pool.query(
+        `INSERT INTO favorite_books (user_id, book_id)
+         SELECT $1::int, b.id FROM books b WHERE b.id = $2::int AND b.is_active = TRUE
+         ON CONFLICT (user_id, book_id) DO NOTHING
+         RETURNING book_id`,
+        [req.user.id, bookId]
+      );
+      if (!result.rowCount) return res.status(404).json({ error: "Book not found or already saved." });
+      res.status(201).json({ saved: true, bookId });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.delete("/api/library/:id", authenticate(), async (req, res, next) => {
+    const bookId = Number.parseInt(req.params.id, 10);
+    if (!Number.isInteger(bookId) || bookId < 1) return res.status(400).json({ error: "A valid book ID is required." });
+    try {
+      const result = await pool.query(
+        "DELETE FROM favorite_books WHERE user_id = $1 AND book_id = $2",
+        [req.user.id, bookId]
+      );
+      if (!result.rowCount) return res.status(404).json({ error: "This book is not in My Library." });
+      res.status(204).end();
+    } catch (error) {
+      next(error);
+    }
+  });
+
   app.get("/api/downloads", authenticate(false), async (req, res, next) => {
     const guestId = typeof req.query.guestId === "string" ? req.query.guestId : "";
     if (!req.user && !/^[a-zA-Z0-9-]{8,80}$/.test(guestId)) {
@@ -314,7 +386,8 @@ function createApp({ pool, jwtSecret }) {
       res.status(201).json({
         remaining: limit - counter.rows[0].downloads_used,
         limit,
-        message: "Download activity recorded. The demo catalog does not contain book files."
+        downloadUrl: `/api/books/${bookId}/download${req.user ? "" : `?guestId=${encodeURIComponent(guestId)}`}`,
+        message: "Download authorized and activity recorded."
       });
     } catch (error) {
       if (client) await client.query("ROLLBACK").catch(() => {});
@@ -324,12 +397,73 @@ function createApp({ pool, jwtSecret }) {
     }
   });
 
-  app.post("/api/assistant", async (req, res, next) => {
+  app.get("/api/books/:id/download", authenticate(false), async (req, res, next) => {
+    const bookId = Number.parseInt(req.params.id, 10);
+    const guestId = typeof req.query.guestId === "string" ? req.query.guestId : "";
+    if (!Number.isInteger(bookId) || bookId < 1) return res.status(400).json({ error: "A valid book ID is required." });
+    try {
+      const book = await pool.query(
+        "SELECT id, title, author, category, description FROM books WHERE id = $1 AND is_active = TRUE",
+        [bookId]
+      );
+      if (!book.rowCount) return res.status(404).json({ error: "Book not found." });
+      const download = req.user
+        ? await pool.query("SELECT id FROM downloads WHERE user_id = $1 AND book_id = $2 LIMIT 1", [req.user.id, bookId])
+        : /^[a-zA-Z0-9-]{8,80}$/.test(guestId)
+          ? await pool.query("SELECT id FROM downloads WHERE guest_id = $1 AND book_id = $2 LIMIT 1", [guestId, bookId])
+          : { rowCount: 0 };
+      if (!download.rowCount) return res.status(403).json({ error: "Record a download through the library before accessing the file." });
+
+      const record = book.rows[0];
+      const content = [
+        record.title,
+        `Author: ${record.author}`,
+        `Category: ${record.category}`,
+        "",
+        record.description,
+        "",
+        "Downloaded from E-Library.",
+        "This generated text preview demonstrates the downloadable catalog item."
+      ].join("\n");
+      res.set({
+        "Content-Type": "text/plain; charset=utf-8",
+        "Content-Disposition": `attachment; filename="${record.title.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").slice(0, 80) || "ebook"}.txt"`
+      });
+      res.send(content);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.post("/api/assistant", authenticate(false), async (req, res, next) => {
     const message = typeof (req.body && req.body.message) === "string"
       ? req.body.message.trim().slice(0, 500)
       : "";
+    const confirmBookId = Number.parseInt(req.body && req.body.confirmBookId, 10);
     if (!message) return res.status(400).json({ error: "Enter a question for the library assistant." });
     try {
+      if (confirmBookId > 0 && /\b(yes|confirm|save|add|ok)\b/i.test(message)) {
+        if (!req.user) return res.status(401).json({ error: "Sign in before the assistant saves a book to My Library." });
+        const saved = await pool.query(
+          `INSERT INTO favorite_books (user_id, book_id)
+           SELECT $1::int, id FROM books WHERE id = $2::int AND is_active = TRUE
+           ON CONFLICT (user_id, book_id) DO NOTHING
+           RETURNING book_id`,
+          [req.user.id, confirmBookId]
+        );
+        if (!saved.rowCount) return res.status(404).json({ error: "That book could not be saved." });
+        const detail = await pool.query(
+          `SELECT id, title, author, category, description, cover_url AS "coverUrl"
+           FROM books WHERE id = $1`,
+          [confirmBookId]
+        );
+        return res.json({
+          reply: `"${detail.rows[0].title}" was saved to My Library.`,
+          books: detail.rows,
+          tools: ["get_book_details", "save_to_library"],
+          savedBookId: confirmBookId
+        });
+      }
       const words = message.toLowerCase().match(/[a-z0-9]{2,}/g) || [];
       const category = /\b(technology|programming|computer|software|coding)\b/i.test(message)
         ? "Technology"
@@ -381,7 +515,14 @@ function createApp({ pool, jwtSecret }) {
       } else {
         reply = "There are no books in the catalog yet. Please check back later.";
       }
-      res.json({ reply, books });
+      if (/\b(compare|difference|versus|between)\b/i.test(message) && books.length >= 2) {
+        reply = `Comparison: "${books[0].title}" by ${books[0].author} and "${books[1].title}" by ${books[1].author}. The first is in ${books[0].category}; the second is in ${books[1].category}.`;
+      }
+      if (/\b(save|add|my library)\b/i.test(message) && books.length) {
+        reply += ` Would you like me to save "${books[0].title}" to My Library? Reply "yes" to confirm.`;
+        return res.json({ reply, books, tools: ["search_catalog", "get_book_details"], confirmBookId: books[0].id });
+      }
+      res.json({ reply, books, tools: ["search_catalog", "get_book_details"] });
     } catch (error) {
       next(error);
     }

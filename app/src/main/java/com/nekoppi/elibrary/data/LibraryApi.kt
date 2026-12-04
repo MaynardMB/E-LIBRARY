@@ -36,8 +36,16 @@ data class AuthResponse(val token: String, val user: User)
 data class AuthRequest(val email: String, val password: String, val username: String? = null)
 data class DownloadRequest(val bookId: String, val guestId: String? = null)
 data class DownloadResponse(val remaining: Int? = null, val used: Int? = null, val limit: Int? = null)
-data class AssistantRequest(val message: String)
-data class AssistantResponse(val reply: String, val books: List<Book> = emptyList())
+data class AssistantRequest(val message: String, val confirmBookId: Int? = null)
+data class AssistantResponse(
+    val reply: String,
+    val books: List<Book> = emptyList(),
+    val tools: List<String> = emptyList(),
+    val confirmBookId: Int? = null,
+    val savedBookId: Int? = null,
+)
+data class LibraryResponse(val items: List<Book> = emptyList(), val total: Int = 0)
+data class SavedResponse(val saved: Boolean, val bookId: Int)
 
 interface LibraryApi {
     @GET("health")
@@ -71,6 +79,15 @@ interface LibraryApi {
 
     @POST("assistant")
     suspend fun assistant(@Body request: AssistantRequest): AssistantResponse
+
+    @GET("library")
+    suspend fun library(): LibraryResponse
+
+    @POST("library/{id}")
+    suspend fun saveBook(@retrofit2.http.Path("id") id: String): SavedResponse
+
+    @retrofit2.http.DELETE("library/{id}")
+    suspend fun removeBook(@retrofit2.http.Path("id") id: String)
 }
 
 class TokenStore(context: Context) {

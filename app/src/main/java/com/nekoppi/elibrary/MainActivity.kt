@@ -105,6 +105,7 @@ private fun LibraryApp(api: LibraryApi, tokenStore: TokenStore) {
     var downloadedCount by remember { mutableIntStateOf(0) }
     var remainingDownloads by remember { mutableStateOf<Int?>(null) }
     val chat = remember { mutableStateListOf<ChatLine>() }
+    var pendingAssistantBookId by remember { mutableStateOf<Int?>(null) }
 
     suspend fun loadBooks(search: String = query, filter: String = category, start: Int = 0, append: Boolean = false) {
         isLoading = true
@@ -203,6 +204,17 @@ private fun LibraryApp(api: LibraryApi, tokenStore: TokenStore) {
                     isLoading = isLoading,
                     downloadCount = downloadedCount,
                     remaining = remainingDownloads,
+                    canSave = user != null,
+                    onSave = {
+                        scope.launch {
+                            try {
+                                api.saveBook(selectedBook!!.id)
+                                error = "Saved to My Library."
+                            } catch (exception: Exception) {
+                                error = exception.readableMessage()
+                            }
+                        }
+                    },
                     onDownload = {
                         scope.launch {
                             isLoading = true
@@ -262,8 +274,11 @@ private fun LibraryApp(api: LibraryApi, tokenStore: TokenStore) {
                             isLoading = true
                             error = null
                             try {
-                                val response = api.assistant(AssistantRequest(message))
+                                val response = api.assistant(
+                                    AssistantRequest(message, pendingAssistantBookId)
+                                )
                                 chat.add(ChatLine(response.reply, false, response.books))
+                                pendingAssistantBookId = response.confirmBookId
                             } catch (exception: Exception) {
                                 error = exception.readableMessage()
                             } finally {
@@ -431,6 +446,8 @@ private fun BookDetail(
     isLoading: Boolean,
     downloadCount: Int,
     remaining: Int?,
+    canSave: Boolean,
+    onSave: () -> Unit,
     onDownload: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -451,6 +468,10 @@ private fun BookDetail(
         }
         Text("Downloads this session: $downloadCount")
         remaining?.let { Text("Downloads remaining: $it") }
+        if (canSave) {
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = onSave, enabled = !isLoading) { Text("Save to My Library") }
+        }
     }
 }
 

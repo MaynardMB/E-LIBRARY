@@ -35,8 +35,16 @@ CREATE TABLE IF NOT EXISTS downloads (
   CHECK (user_id IS NOT NULL OR guest_id IS NOT NULL)
 );
 
+CREATE TABLE IF NOT EXISTS favorite_books (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  book_id INTEGER NOT NULL REFERENCES books(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (user_id, book_id)
+);
+
 CREATE INDEX IF NOT EXISTS books_category_idx ON books(category);
 CREATE INDEX IF NOT EXISTS books_title_idx ON books(title);
 CREATE INDEX IF NOT EXISTS books_author_idx ON books(author);
 CREATE INDEX IF NOT EXISTS downloads_user_id_idx ON downloads(user_id);
 CREATE INDEX IF NOT EXISTS downloads_book_id_idx ON downloads(book_id);
+CREATE INDEX IF NOT EXISTS favorite_books_book_id_idx ON favorite_books(book_id);

@@ -10,7 +10,7 @@ A web and Android library application using one REST API and PostgreSQL database
 - Administrator dashboard with book create, edit, and archive actions
 - Server-side download activity and guest/student download limits
 - Catalog-aware assistant recommendations sourced from PostgreSQL (no external AI provider is used)
-- PostgreSQL schema initialization and 30 starter book records on server startup
+- PostgreSQL schema initialization and 200 starter book records on server startup
 
 The download action records activity and enforces a limit. The starter catalog does not include book files, so it does not deliver ebook downloads.
 
